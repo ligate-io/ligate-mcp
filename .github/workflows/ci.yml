@@ -1,0 +1,53 @@
+name: CI
+
+# Per-PR + on-push-to-main checks. Three gates today:
+#   - `prettier --check` (style)
+#   - `tsc --noEmit` (type-check; no emit means we don't ship dist/
+#     from CI, only from `pnpm build` invoked by release tooling)
+#   - `tsc` (smoke: actually emit dist/ to verify the build path)
+#
+# Branch protection on main is configured to require this whole
+# workflow as a status check.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    name: lint + typecheck + build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          # actions/checkout@v6 persists an Authorization header
+          # that would otherwise collide with any future
+          # create-pull-request action. Disable defensively even
+          # though we don't open auto-PRs from this workflow today.
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: pnpm install
+        run: pnpm install --frozen-lockfile
+
+      - name: prettier --check
+        run: pnpm format:check
+
+      - name: tsc --noEmit
+        run: pnpm typecheck
+
+      - name: build
+        run: pnpm build

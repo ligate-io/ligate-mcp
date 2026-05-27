@@ -1,0 +1,10 @@
+# CODEOWNERS for ligate-io/ligate-mcp.
+#
+# GitHub auto-requests review from the listed owner when a PR
+# touches matching files. Last-match wins (CODEOWNERS uses last-
+# match, not first-match like .gitignore).
+#
+# This repo is small and single-maintainer today; route everything
+# to the maintainer.
+
+*       @proofmancer
